@@ -1,0 +1,20 @@
+00:00 Panel de mantenimiento
+00:17 Acceso al panel
+00:31 Resumen de la tienda
+00:50 Productos
+01:13 Editar un producto
+01:30 Tallas y stock
+01:49 Categorías
+02:03 Tallas
+02:17 Pedidos
+02:38 Contenido del sitio
+02:52 Portada y anuncios
+03:06 Contacto y redes
+03:17 Pie de página
+03:27 Menús
+03:46 Historias
+04:02 Nueva historia
+04:17 Reseñas
+04:33 Nueva reseña
+04:47 Ver tienda
+04:59 Tu tienda, siempre al día

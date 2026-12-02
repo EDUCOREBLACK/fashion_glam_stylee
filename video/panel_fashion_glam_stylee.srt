@@ -1,0 +1,120 @@
+1
+00:00:00,350 --> 00:00:16,478
+Bienvenida a Fashion Glam Stylee. En este video te muestro cómo usar el panel
+de mantenimiento para gestionar tu tienda: productos, pedidos, contenido,
+historias y reseñas. Es tu centro de control, sin tocar código.
+
+2
+00:00:17,628 --> 00:00:30,828
+Para entrar, abre la dirección de tu tienda seguida de barra panel. Ingresa tu
+usuario y contraseña, y pulsa Entrar. El acceso es personal: no compartas tus
+credenciales.
+
+3
+00:00:31,978 --> 00:00:49,570
+Al iniciar sesión llegas al resumen. Aquí ves cuántos productos tienes,
+cuántos están activos, el total de categorías, los pedidos pendientes y las
+variantes con stock bajo. Más abajo aparecen los pedidos recientes y los
+accesos al contenido editable.
+
+4
+00:00:50,720 --> 00:01:12,272
+En Productos está tu catálogo completo. Puedes buscar por nombre, marca,
+código interno o categoría, y usar Nuevo producto para crear uno. En cada fila
+ves la categoría, el precio, el stock total, las tallas y si está activo.
+Desde aquí puedes ver la ficha pública, editar o eliminar.
+
+5
+00:01:13,422 --> 00:01:29,550
+Al editar un producto cambias sus datos principales: nombre, categoría, código
+interno, marca, descripción, precio, imagen, género y visibilidad. Los cambios
+se guardan con el botón Guardar y se reflejan en la tienda.
+
+6
+00:01:30,700 --> 00:01:48,364
+Más abajo administras las tallas y el stock por talla, por ejemplo S igual a
+diez y M igual a quince. También puedes cargar color, material, peso y medidas
+para calcular el despacho. Si falta una talla, la creas en Tallas y queda
+disponible aquí.
+
+7
+00:01:49,514 --> 00:02:03,146
+En Categorías organizas las colecciones que aparecen en la tienda. Cada
+categoría muestra su dirección y cuántos productos tiene. Puedes crear, editar
+o eliminar categorías en cualquier momento.
+
+8
+00:02:04,296 --> 00:02:16,872
+En Tallas defines la base del inventario: cada talla genera una variante con
+su propio stock. Si necesitas una talla nueva, la creas aquí y queda
+disponible al editar tus productos.
+
+9
+00:02:18,022 --> 00:02:37,390
+En Pedidos verás todas las compras con el cliente, el código de seguimiento,
+el estado, el total y la fecha. Al principio puede estar vacío; cuando recibas
+tu primer pedido aparecerá aquí. Puedes filtrar por estado y abrir cada pedido
+para ver los productos, la entrega y el pago.
+
+10
+00:02:38,540 --> 00:02:52,028
+En Contenido del sitio está la identidad de la tienda. En Identidad cambias el
+nombre, el logo, el favicon y la descripción para Google. El logo se usa en la
+cabecera y en el pie de página.
+
+11
+00:02:53,178 --> 00:03:06,066
+En Barra de anuncio y portada editas el mensaje superior, el título, el
+subtítulo, el video o la imagen principal y los textos de los botones. Es lo
+primero que ve quien entra a la tienda.
+
+12
+00:03:07,216 --> 00:03:16,648
+En Contacto y redes actualizas el WhatsApp, Instagram y correo. Estos datos
+alimentan los botones de contacto y el pie de página.
+
+13
+00:03:17,798 --> 00:03:26,966
+En Pie de página editas los textos de confianza, pagos, envíos y copyright.
+Todo se guarda con el botón Guardar cambios.
+
+14
+00:03:28,116 --> 00:03:46,116
+En Menús administras los enlaces del menú superior y del pie. Puedes enlazar
+una categoría, una historia publicada o un enlace manual, definir la
+ubicación, el orden y si el enlace es visible. Así la navegación se adapta a
+tu catálogo sin tocar plantillas.
+
+15
+00:03:47,266 --> 00:04:01,570
+En Historias publicas contenido editorial: título, resumen, texto, imagen de
+portada, autor y fecha. Si marcas Publicada, la historia aparece en la portada
+y en la sección Historias de la tienda.
+
+16
+00:04:02,720 --> 00:04:16,520
+Para crear una historia completa el título, el resumen y el texto. Puedes
+subir una imagen de portada y elegir la fecha. Si dejas la dirección vacía, se
+genera automáticamente desde el título.
+
+17
+00:04:17,670 --> 00:04:32,286
+En Reseñas registras la opinión de tus clientes: nombre, ubicación, estrellas,
+texto y foto. Puedes asociarla a un producto para que aparezca en su ficha y
+marcarla como destacada para que salga primero en la portada.
+
+18
+00:04:33,436 --> 00:04:46,996
+Al crear una reseña eliges las estrellas y escribes el comentario. Si
+seleccionas un producto, la reseña también se muestra en su ficha. Las reseñas
+destacadas tienen prioridad en la portada.
+
+19
+00:04:48,146 --> 00:04:58,466
+Todo lo que edites se refleja en la tienda. Usa Ver tienda para revisar el
+resultado. Recuerda guardar los cambios y cerrar sesión al terminar.
+
+20
+00:04:59,616 --> 00:05:10,536
+Con este panel puedes mantener Fashion Glam Stylee actualizada sin depender de
+un programador. Si tienes dudas, revisa esta guía o contacta a soporte.
