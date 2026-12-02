@@ -3,3 +3,28 @@ __pycache__/
 *.pyc
 db.sqlite3
 .env
+
+# Herramientas de desarrollo
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# cloudflared y herramientas externas descargadas localmente
+tools/cloudflared.exe
+tools/ffmpeg/
+tools/*.exe
+tools/*.log
+tools/*.pid
+
+# Artefactos intermedios del generador de video demo
+video/audio/
+video/cards/
+video/frames/
+video/overlays/
+video/segments/
+video/voz_prueba.mp3
+
+# Salida de collectstatic
+staticfiles/

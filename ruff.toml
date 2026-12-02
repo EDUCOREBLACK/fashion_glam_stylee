@@ -1,0 +1,38 @@
+exclude = [
+  ".git",
+  "__pycache__",
+  "venv",
+  "media",
+  "db.sqlite3",
+  "*/migrations/*",
+  "static",
+  "templates",
+]
+
+line-length = 88
+target-version = "py310"
+
+[lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "C4",
+  "DJ",
+  "RUF",
+]
+
+# RUF012: Django usa a propósito atributos mutables de clase en admin y modelos
+# (`list_display`, `list_filter`, `STATUS_CHOICES`, ...). Es un falso positivo.
+ignore = ["RUF012"]
+
+[lint.per-file-ignores]
+# Scripts de arranque de Django: `django.setup()` debe ejecutarse antes de
+# importar los modelos, así que el import no puede ir al principio del archivo.
+"populate_db.py" = ["E402"]
+"populate_real_images.py" = ["E402"]
+# La propia plantilla de settings que genera Django supera las 88 columnas en
+# validadores y comentarios; es configuración, no lógica.
+"core/settings.py" = ["E501"]

@@ -5,6 +5,12 @@ cffi==2.1.1
 Django==6.1.2
 django-ratelimit==4.1.0
 djangorestframework==3.18.3
+Pillow==13.0.0
 pycparser==3.0
 sqlparse==0.6.0
 tzdata==2026.5
+
+# --- Despliegue en contenedores (Docker) ---
+gunicorn==26.2.0
+psycopg[binary]==3.3.6
+

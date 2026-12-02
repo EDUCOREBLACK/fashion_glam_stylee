@@ -1,0 +1,37 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Contexto y flujo de verificación del proyecto: ver AGENTS.md.
+  // OpenCode V2 no ejecuta servidores de lenguaje (LSP); la detección de
+  // errores se hace con los comandos del proyecto (/check, /test, /lint).
+
+  // Formateadores integrados: se activan solos cuando su comando existe.
+  // Para Python, `ruff` está en el venv + `ruff.toml` configurado.
+  "formatter": true,
+
+  // Comandos rápidos invocables con /check, /test y /lint.
+  "commands": {
+    "check": {
+      "description": "Django: chequeo del sistema y migraciones pendientes",
+      "template": "Ejecuta desde la raíz del proyecto:\n\n    venv\\Scripts\\python.exe manage.py check\n    venv\\Scripts\\python.exe manage.py makemigrations --check --dry-run\n\nReporta cada problema con su archivo y línea, propón la corrección y aplícala si es segura."
+    },
+    "test": {
+      "description": "Django: ejecuta la suite de tests",
+      "template": "Ejecuta:\n\n    venv\\Scripts\\python.exe manage.py test\n\nSi algún test falla, indica el archivo, la causa y la corrección propuesta."
+    },
+    "lint": {
+      "description": "Bandit: análisis de seguridad estático (igual que la CI)",
+      "template": "Ejecuta:\n\n    venv\\Scripts\\python.exe -m bandit -r catalog core orders tracking manage.py populate_db.py populate_real_images.py make_transparent.py -ll -ii\n\nSi Bandit no está instalado, avísame en lugar de instalarlo."
+    }
+  },
+
+  // Solo se desvían del comportamiento por defecto las operaciones sensibles.
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "*manage.py migrate*", "effect": "ask" },
+    { "action": "shell", "resource": "*manage.py makemigrations*", "effect": "ask" },
+    // El chequeo de migraciones es de solo lectura: se permite explícitamente.
+    // Va al final para ganar sobre la regla anterior (gana la última coincidencia).
+    { "action": "shell", "resource": "*makemigrations --check*", "effect": "allow" }
+  ]
+}

@@ -1,0 +1,46 @@
+# Archivos que NUNCA deben viajar dentro de la imagen Docker.
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+ENV/
+pip-wheel-metadata/
+*.egg-info/
+
+# --- Django ---
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+*.log
+
+# --- Control de versiones y editores ---
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Secretos y configuración local ---
+.env
+.env.*
+!.env.example
+
+# --- Caches y artefactos de calidad ---
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Documentación (no se necesita dentro de la imagen) ---
+docs/
+*.md
+!README.md

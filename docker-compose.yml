@@ -1,0 +1,171 @@
+# =============================================================================
+# Fashion Glam Stylee — despliegue local con Docker Compose
+#
+#   db     PostgreSQL 16 (datos persistentes)
+#   web    Django + Gunicorn (usuario sin privilegios)
+#   nginx  Reverse proxy, sirve /static/ y /media/
+#   backup Copias automáticas de la BD y de las imágenes
+#
+# Uso:
+#   copy .env.example .env    # y completa los valores
+#   docker compose up -d --build
+#   http://localhost:8080/panel/
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fashion_glam}
+      POSTGRES_USER: ${POSTGRES_USER:-fashion_glam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    # Límites para que la base de datos no sature el equipo.
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # En los contenedores siempre se usa PostgreSQL y DEBUG va apagado.
+      DB_ENGINE: postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      DJANGO_DEBUG: "false"
+      # Rate limiting compartido entre todos los workers de Gunicorn.
+      CACHE_BACKEND: db
+      # Gunicorn ve los núcleos del host dentro del contenedor: sin este tope
+      # arrancaría ~2xCPU+1 workers y agotaría el límite de memoria.
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
+    volumes:
+      - static_data:/app/staticfiles
+      - media_data:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_data:/app/staticfiles:ro
+      - media_data:/app/media:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # Copias de seguridad automáticas de PostgreSQL y de las imágenes.
+  # Guarda en el volumen `backups_data` (revisa `docker volume inspect`).
+  # ---------------------------------------------------------------------------
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fashion_glam}
+      POSTGRES_USER: ${POSTGRES_USER:-fashion_glam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./docker/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./docker/backup-loop.sh:/usr/local/bin/backup-loop.sh:ro
+      - ./docker/backup-healthcheck.sh:/usr/local/bin/backup-healthcheck.sh:ro
+      - backups_data:/backups
+      - media_data:/media:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/usr/local/bin/backup-healthcheck.sh"]
+      interval: 1h
+      timeout: 10s
+      retries: 2
+      start_period: 2m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - backend
+
+volumes:
+  postgres_data:
+  static_data:
+  media_data:
+  backups_data:
+
+networks:
+  backend:
+    driver: bridge
