@@ -14,22 +14,37 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
-from django.urls import path, include
-from catalog import views as catalog_views
-from django_ratelimit.decorators import ratelimit
+
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+from django_ratelimit.decorators import ratelimit
+
+from catalog import views as catalog_views
+from sitecontent import views as sitecontent_views
+
+from .views import healthz
 
 # Proteger el panel de admin contra fuerza bruta
-admin.site.login = ratelimit(key='ip', rate='5/m', method='POST', block=True)(admin.site.login)
+admin.site.login = ratelimit(
+    key="ip", rate=settings.RATELIMIT_LOGIN, method="POST", block=True
+)(admin.site.login)
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', catalog_views.home, name='home'),
-    path('catalog/', include('catalog.urls')),
-    path('orders/', include('orders.urls')),
-    path('tracking/', include('tracking.urls')),
+    path("admin/", admin.site.urls),
+    # Panel de mantenimiento (no usa el admin nativo de Django)
+    path("panel/", include("panel.urls")),
+    # Endpoint de salud para los healthchecks de los contenedores
+    path("healthz/", healthz, name="healthz"),
+    path("", catalog_views.home, name="home"),
+    path("catalog/", include("catalog.urls")),
+    path("orders/", include("orders.urls")),
+    path("carrito/", include("cart.urls")),
+    path("tracking/", include("tracking.urls")),
+    # Contenido editable: historias y reseñas.
+    path("historias/", include("sitecontent.urls")),
+    path("resenas/", sitecontent_views.review_list, name="review_list"),
 ]
 
 if settings.DEBUG:

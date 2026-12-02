@@ -1,8 +1,6 @@
-from django.urls import path
-from . import views
+app_name = "orders"
 
-app_name = 'orders'
-
-urlpatterns = [
-    path('checkout/<slug:slug>/', views.checkout_product, name='checkout'),
-]
+# La app `orders` guarda pedidos, no atiende URLs: el checkout multi-producto
+# vive en la app `cart` (/carrito/). El namespace se mantiene para que las
+# plantillas y los `reverse()` antiguos no revienten.
+urlpatterns: list = []

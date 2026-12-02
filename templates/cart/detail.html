@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mi bolsa | Fashion Glam Stylee{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+    <div class="text-center mb-12">
+        <h1 class="hero-title text-4xl mb-2">Mi bolsa</h1>
+        <p class="text-gray-500 text-sm tracking-widest uppercase">Revisa tus prendas antes de pagar</p>
+    </div>
+
+    {% if items %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        <!-- Items -->
+        <div class="lg:col-span-2">
+            <div class="border border-gray-200 divide-y divide-gray-100">
+                {% for item in items %}
+                <div class="flex gap-4 p-4 sm:p-6">
+                    <a href="{% url 'catalog:product_detail' item.product.slug %}" class="w-20 sm:w-24 aspect-[3/4] bg-gray-100 flex-shrink-0 overflow-hidden">
+                        {% if item.product.image %}
+                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                        {% else %}
+                        <img src="{% static 'img/logo.png' %}" alt="{{ item.product.name }}" class="w-full h-full object-contain p-2 opacity-40">
+                        {% endif %}
+                    </a>
+
+                    <div class="flex-1 min-w-0">
+                        <span class="text-[11px] uppercase tracking-widest text-gray-500">{{ item.variant.product.brand }}</span>
+                        <a href="{% url 'catalog:product_detail' item.variant.product.slug %}" class="block text-sm sm:text-base font-medium hover:underline truncate">{{ item.variant.product.name }}</a>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Talla {{ item.variant.size.label }}{% if item.variant.color %} · {{ item.variant.color }}{% endif %}
+                            {% if item.variant.sku %} · <span class="font-mono">{{ item.variant.sku }}</span>{% endif %}
+                        </p>
+                        <p class="text-sm text-gray-500 mt-1">${{ item.variant.product.price|floatformat:0 }} c/u</p>
+                        {% if item.variant.stock < 5 %}
+                        <p class="text-xs text-amber-700 mt-1">Quedan {{ item.variant.stock }} unidades</p>
+                        {% endif %}
+
+                        <div class="flex flex-wrap items-end gap-3 mt-4">
+                            <form method="post" action="{% url 'cart:update' item.pk %}" class="flex flex-wrap items-center gap-2">
+                                {% csrf_token %}
+                                <div class="flex items-center border border-gray-300">
+                                    <label for="qty-{{ item.pk }}" class="sr-only">Cantidad</label>
+                                    <input id="qty-{{ item.pk }}" type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.variant.stock }}" class="w-16 py-2 px-2 text-sm text-center focus:outline-none">
+                                    <button type="submit" class="px-3 py-2 text-xs uppercase tracking-wider text-gray-600 hover:text-black">Actualizar</button>
+                                </div>
+                                <label for="variant-{{ item.pk }}" class="sr-only">Talla</label>
+                                <select id="variant-{{ item.pk }}" name="variant" class="border border-gray-300 py-2 px-2 text-sm focus:outline-none focus:border-black">
+                                    {% for option in item.variant.product.variants.all %}
+                                    {% if option.is_active %}
+                                    <option value="{{ option.pk }}" {% if option.pk == item.variant.pk %}selected{% endif %} {% if not option.stock %}disabled{% endif %}>
+                                        {{ option.size.label }}{% if not option.stock %} (agotada){% endif %}
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="text-xs uppercase tracking-wider text-gray-600 hover:text-black underline">Cambiar</button>
+                            </form>
+
+                            <form method="post" action="{% url 'cart:remove' item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs uppercase tracking-wider text-gray-500 hover:text-red-600 underline">Quitar</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="hidden sm:block text-right">
+                        <span class="text-sm font-medium">${{ item.subtotal|floatformat:0 }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <a href="{% url 'home' %}" class="inline-block mt-8 text-sm underline text-gray-600 hover:text-black">← Seguir comprando</a>
+        </div>
+
+        <!-- Summary -->
+        <aside class="lg:col-span-1">
+            <div class="border border-gray-200 p-6 sticky top-32">
+                <h2 class="text-sm uppercase tracking-widest mb-6">Resumen</h2>
+
+                <dl class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Subtotal</dt>
+                        <dd>${{ cart.subtotal|floatformat:0 }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Envío</dt>
+                        <dd class="text-gray-500">Se calcula en el checkout</dd>
+                    </div>
+                </dl>
+
+                <div class="border-t border-gray-200 mt-5 pt-5 flex justify-between text-base font-medium">
+                    <span>Total estimado</span>
+                    <span>${{ cart.subtotal|floatformat:0 }}</span>
+                </div>
+
+                <a href="{% url 'cart:checkout' %}"
+                   class="block w-full text-center bg-black text-white py-4 mt-6 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+                    Ir al checkout
+                </a>
+
+                <p class="text-[11px] text-gray-400 mt-4 leading-relaxed">
+                    Pago con Mercado Pago o coordinación por WhatsApp. En Santiago el delivery tiene costo según comuna; a regiones enviamos por Starken o Blue Express.
+                </p>
+                <p class="text-[11px] text-gray-400 mt-2 leading-relaxed">
+                    Tienes 10 días para ejercer el derecho de retracto (Ley 21.398).
+                </p>
+            </div>
+        </aside>
+    </div>
+    {% else %}
+    <div class="text-center py-20">
+        <p class="text-gray-500 mb-8">Tu bolsa está vacía.</p>
+        <a href="{% url 'home' %}" class="inline-block bg-black text-white px-10 py-3 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+            Ver colección
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

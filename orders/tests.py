@@ -1,66 +1,81 @@
-from django.test import TestCase
-from django.urls import reverse
-from catalog.models import Category, Product
-from .models import Order, OrderItem
 import urllib.parse
-from django.db import transaction
 
-class CheckoutAndWhatsAppFlowTest(TestCase):
+from django.conf import settings
+from django.test import TestCase
+
+from catalog.models import Category, Product, ProductVariant, SizeAttribute
+
+from .models import Order
+from .whatsapp import build_order_message, format_clp, whatsapp_url
+
+# El checkout de un solo producto fue reemplazado por el carrito multi-producto
+# (app `cart`). Aquí quedan las pruebas del pedido y del mensaje de WhatsApp.
+
+
+class OrderMessageTests(TestCase):
     def setUp(self):
-        self.category = Category.objects.create(name='Hombre', slug='hombre')
+        self.category = Category.objects.create(name="Hombre", slug="hombre")
         self.product = Product.objects.create(
-            name='Test Shirt',
-            slug='test-shirt',
+            name="Test Shirt",
+            slug="test-shirt",
             category=self.category,
+            sku="FGS-TEST-SHIRT",
             price=100.00,
-            stock=10,
-            is_active=True
+            is_active=True,
         )
-        self.checkout_url = reverse('orders:checkout', args=[self.product.slug])
+        self.size = SizeAttribute.objects.get_or_create(
+            code="M", defaults={"label": "M", "position": 30}
+        )[0]
+        self.variant = ProductVariant.objects.create(
+            product=self.product, size=self.size, sku="FGS-TEST-SHIRT-M", stock=10
+        )
 
-    def test_checkout_creates_order_and_reduces_stock(self):
-        # Enviar petición POST para finalizar pedido
-        response = self.client.post(self.checkout_url, {
-            'customer_name': 'Rene Villegas',
-            'customer_email': 'rene@test.com',
-            'customer_phone': '+56987654321',
-            'quantity': 2
-        })
-        
-        # Verificar que redirige a WhatsApp
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue('wa.me' in response.url)
-        
-        # Verificar reducción de stock
-        self.product.refresh_from_db()
-        self.assertEqual(self.product.stock, 8)
-        
-        # Verificar Orden creada
-        order = Order.objects.first()
-        self.assertIsNotNone(order)
-        self.assertEqual(order.customer_name, 'Rene Villegas')
-        self.assertTrue(order.tracking_code)
-        
-        # Verificar mensaje codificado de WhatsApp
-        self.assertTrue(urllib.parse.quote(order.tracking_code) in response.url)
+    def _order_with_item(self):
+        from .models import OrderItem
 
-    def test_checkout_insufficient_stock(self):
-        # Intentar comprar más del stock disponible
-        response = self.client.post(self.checkout_url, {
-            'customer_name': 'Rene Villegas',
-            'customer_email': 'rene@test.com',
-            'customer_phone': '+56987654321',
-            'quantity': 20
-        })
-        
-        # Verificar que vuelve al form con error
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Stock insuficiente')
-        
-        # Stock no deducido y orden no creada
-        self.product.refresh_from_db()
-        self.assertEqual(self.product.stock, 10)
-        self.assertEqual(Order.objects.count(), 0)
+        order = Order.objects.create(
+            customer_name="Rene Villegas",
+            customer_email="rene@test.com",
+            customer_phone="+56987654321",
+            shipping_method="PICKUP",
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=self.product,
+            variant=self.variant,
+            size_label="M",
+            variant_sku="FGS-TEST-SHIRT-M",
+            price=self.product.price,
+            quantity=2,
+        )
+        return order
 
-    # Prueba de concurrencia básica simulada en DB a nivel Test (Asegurando transacciones en producción)
-    # En producción esto se manejaría con select_for_update() en la vista, vamos a implementarlo allí si es requerido.
+    def test_message_includes_item_size_and_tracking_code(self):
+        order = self._order_with_item()
+
+        message = build_order_message(order)
+
+        self.assertIn("2x Test Shirt (M)", message)
+        self.assertIn(order.tracking_code, message)
+        self.assertIn("Total: $200", message)
+
+    def test_whatsapp_url_targets_store_number(self):
+        order = self._order_with_item()
+
+        url = whatsapp_url(order)
+
+        self.assertTrue(
+            url.startswith(f"https://wa.me/{settings.WHATSAPP_NUMBER}?text=")
+        )
+        self.assertIn(urllib.parse.quote(order.tracking_code), url)
+
+    def test_total_adds_shipping_to_items(self):
+        order = self._order_with_item()
+        order.shipping_cost = 3500
+        order.save(update_fields=["shipping_cost"])
+
+        self.assertEqual(order.items_total, 200)
+        self.assertEqual(order.total, 3700)
+
+    def test_format_clp(self):
+        self.assertEqual(format_clp(3500), "$3.500")

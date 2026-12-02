@@ -10,82 +10,169 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def load_dotenv(path):
+    """Carga variables KEY=VALUE desde un archivo .env, si existe.
+
+    No sobreescribe variables que ya estén definidas en el entorno.
+    """
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+# Carga .env antes de leer cualquier variable (ver .env.example).
+load_dotenv(BASE_DIR / ".env")
+
+
+def env_bool(name, default=False):
+    """Lee una variable de entorno booleana (1/true/yes)."""
+    return os.environ.get(name, str(default)).lower() in ("1", "true", "yes")
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-wp*y97h817!twzbf*6nj=8loka8pm9m71j=aef@tp&0z6!&5^w'
+# En producción define DJANGO_SECRET_KEY en el entorno (ver .env.example).
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-wp*y97h817!twzbf*6nj=8loka8pm9m71j=aef@tp&0z6!&5^w",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env_bool("DJANGO_DEBUG", default=True)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
     # Third party apps
-    'rest_framework',
-    
+    "rest_framework",
     # Local apps
-    'catalog',
-    'orders',
-    'tracking',
+    "catalog",
+    "orders",
+    "cart",
+    "tracking",
+    "panel",
+    "sitecontent",
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'core.urls'
+ROOT_URLCONF = "core.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "cart.context_processors.storefront",
+                "sitecontent.context_processors.site_content",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'core.wsgi.application'
+WSGI_APPLICATION = "core.wsgi.application"
 
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# DB_ENGINE=postgres en los contenedores (ver docker-compose.yml).
+# En desarrollo local por defecto sigue siendo SQLite.
+DB_ENGINE = os.environ.get("DB_ENGINE", "sqlite").lower()
+
+if DB_ENGINE == "postgres":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("POSTGRES_DB", "fashion_glam"),
+            "USER": os.environ.get("POSTGRES_USER", "fashion_glam"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "db"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE", "60")),
+            # Reutiliza y valida conexiones para no saturar PostgreSQL.
+            "CONN_HEALTH_CHECKS": True,
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+
+
+# Caché (rate limiting compartido entre los workers de Gunicorn).
+# - `db`: tabla en PostgreSQL. El límite es único para todos los workers y no
+#   añade otro servicio que pueda caerse.
+# - `locmem`: memoria del proceso, solo para desarrollo.
+CACHE_BACKEND = os.environ.get("CACHE_BACKEND", "locmem").lower()
+
+if CACHE_BACKEND == "db":
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "shared_cache",
+            "TIMEOUT": 300,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "fashion-glam-stylee",
+            "TIMEOUT": 300,
+        }
+    }
+
+
+# Límite de peticiones por IP (django-ratelimit).
+# La IP se toma de core.ratelimit.client_ip (X-Real-IP de nginx).
+RATELIMIT_IP_META_KEY = "core.ratelimit.client_ip"
+RATELIMIT_LOGIN = os.environ.get("RATELIMIT_LOGIN", "5/m")
+RATELIMIT_CHECKOUT = os.environ.get("RATELIMIT_CHECKOUT", "10/m")
+RATELIMIT_TRACKING = os.environ.get("RATELIMIT_TRACKING", "20/m")
 
 
 # Password validation
@@ -93,16 +180,16 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -110,9 +197,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -122,47 +209,115 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+# Destino de `collectstatic`; lo sirve nginx en los contenedores.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+#
+# La tienda no envía emails (los pedidos se confirman por WhatsApp).
+# - Con DJANGO_EMAIL_HOST definido se usa SMTP real.
+# - En desarrollo (DEBUG) se imprime en consola.
+# - En producción sin SMTP se deja el backend por defecto de Django, que es
+#   SMTP, para no arrastrar el backend de consola en el despliegue.
+if os.environ.get("DJANGO_EMAIL_HOST"):
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "HOST": os.environ["DJANGO_EMAIL_HOST"],
+            "PORT": int(os.environ.get("DJANGO_EMAIL_PORT", "587")),
+            "USERNAME": os.environ.get("DJANGO_EMAIL_USER", ""),
+            "PASSWORD": os.environ.get("DJANGO_EMAIL_PASSWORD", ""),
+            "USE_TLS": env_bool("DJANGO_EMAIL_USE_TLS", default=True),
+        }
+    }
+elif DEBUG:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        },
+    }
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Número de WhatsApp de la tienda (formato internacional, sin "+").
+# Configúralo por entorno con WHATSAPP_NUMBER antes de producción.
+WHATSAPP_NUMBER = os.environ.get("WHATSAPP_NUMBER", "56912345678")
+
+# -----------------------------------------------------------------------------
+# Checkout: envíos y Mercado Pago
+# -----------------------------------------------------------------------------
+# Costos de envío en pesos chilenos (se calculan siempre en el servidor).
+SHIPPING_COST_SANTIAGO = int(os.environ.get("SHIPPING_COST_SANTIAGO", "3500"))
+SHIPPING_COST_REGION = int(os.environ.get("SHIPPING_COST_REGION", "5000"))
+
+# URL pública del sitio: Mercado Pago la usa para las back_urls y el webhook.
+DJANGO_SITE_URL = os.environ.get("DJANGO_SITE_URL", "http://localhost:8080")
+
+# Si MERCADOPAGO_ACCESS_TOKEN queda vacío, el checkout cierra por WhatsApp.
+MERCADOPAGO_ACCESS_TOKEN = os.environ.get("MERCADOPAGO_ACCESS_TOKEN", "")
+MERCADOPAGO_PUBLIC_KEY = os.environ.get("MERCADOPAGO_PUBLIC_KEY", "")
+MERCADOPAGO_WEBHOOK_SECRET = os.environ.get("MERCADOPAGO_WEBHOOK_SECRET", "")
+MERCADOPAGO_TIMEOUT = int(os.environ.get("MERCADOPAGO_TIMEOUT", "15"))
 
 # DevSecOps & Security Defaults (Chilean Law & GDPR ready)
 # Argon2 is recommended by OWASP for password hashing
+# PBKDF2 primero: es el recomendado por Django, no reserva ~100 MB de RAM por
+# intento y rinde bien en contenedores con CPU/memoria limitadas. Argon2 queda
+# en la lista solo para verificar hashes antiguos (se reemplazan al iniciar
+# sesión).
 PASSWORD_HASHERS = [
-    'django.contrib.auth.hashers.Argon2PasswordHasher',
-    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
-    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
-    'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
 ]
 
-# In production, these should be set to True. Kept False for local dev unless explicitly tested.
-SECURE_SSL_REDIRECT = False # Set to True in prod
-SESSION_COOKIE_SECURE = False # Set to True in prod
-CSRF_COOKIE_SECURE = False # Set to True in prod
-SECURE_HSTS_SECONDS = 31536000 # 1 year
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+# Seguridad: configurable por entorno según el despliegue (ver .env.example).
+#
+# IMPORTANTE: en Docker local la app recibe HTTP puro detrás de nginx, así que
+# estas banderas quedan en `false` por defecto. Actívalas cuando la aplicación
+# quede atrás de HTTPS (certificado TLS terminado en el proxy).
+SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", default=False)
+SESSION_COOKIE_SECURE = env_bool("DJANGO_SESSION_COOKIE_SECURE", default=False)
+CSRF_COOKIE_SECURE = env_bool("DJANGO_CSRF_COOKIE_SECURE", default=False)
+
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
+SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
+
+# Detrás de nginx/otro proxy: confiar en el header X-Forwarded-Proto.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Orígenes que pueden enviar formularios (CSRF) en cada entorno.
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+# En local se accede por HTTP en el puerto 8080 (nginx). Incluirlo evita
+# rechazos de CSRF si se alterna entre `localhost` y `127.0.0.1`.
+if not CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS = [
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ]
+
+# Panel de mantenimiento (/panel/) en lugar del admin nativo de Django.
+LOGIN_URL = "panel:login"
+LOGIN_REDIRECT_URL = "panel:dashboard"
+LOGOUT_REDIRECT_URL = "panel:login"
 
 # Django REST Framework configuration
 REST_FRAMEWORK = {
-    'DEFAULT_THROTTLE_CLASSES': [
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle'
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
     ],
-    'DEFAULT_THROTTLE_RATES': {
-        'anon': '100/day',
-        'user': '1000/day'
-    }
+    "DEFAULT_THROTTLE_RATES": {"anon": "100/day", "user": "1000/day"},
 }

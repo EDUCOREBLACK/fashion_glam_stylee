@@ -4,7 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Fashion Glam Stylee{% endblock %}</title>
+    <title>{% block title %}{{ site_settings.site_name }}{% endblock %}</title>
+    {% if site_settings.seo_description %}
+    <meta name="description" content="{{ site_settings.seo_description }}">
+    {% endif %}
+    <meta property="og:title" content="{% block og_title %}{{ site_settings.site_name }}{% endblock %}">
+    <meta property="og:site_name" content="{{ site_settings.site_name }}">
+    {% if site_settings.tagline %}<meta property="og:description" content="{{ site_settings.tagline }}">{% endif %}
+    {% if site_settings.favicon %}
+    <link rel="icon" href="{{ site_settings.favicon.url }}">
+    {% endif %}
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts for Elegant Typography -->
@@ -64,43 +73,63 @@
 
     <!-- Navigation -->
     <nav class="fixed w-full z-50 transition-all duration-300" id="navbar">
-        <!-- Top bar -->
-        <div class="bg-black text-white text-xs text-center py-2 tracking-widest uppercase">
-            Envío gratuito en tu primera compra
+        {% if site_settings.announcement_active and site_settings.announcement %}
+        <!-- Top bar editable -->
+        <div class="bg-black text-white text-xs text-center py-2 px-4 tracking-widest uppercase">
+            {{ site_settings.announcement }}
         </div>
-        
-        <!-- Main Navbar -->
+        {% endif %}
+
+        <!-- Main Navbar: logo a la izquierda, menú editable, bolsa a la derecha -->
         <div class="bg-white bg-opacity-95 shadow-sm border-b border-gray-200 relative z-50">
             <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex justify-between items-center h-20">
-                    <!-- Left: Hamburger & Menu -->
-                    <div class="flex items-center space-x-6">
-                        <button id="mobile-menu-button" class="md:hidden text-black hover:text-gray-600 focus:outline-none">
+                <div class="flex justify-between items-center h-20 gap-4">
+
+                    <!-- Izquierda: hamburguesa, logo y menú -->
+                    <div class="flex items-center gap-4 md:gap-8 min-w-0">
+                        <button id="mobile-menu-button" class="md:hidden text-black hover:text-gray-600 focus:outline-none shrink-0" aria-label="Abrir menú">
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/>
                             </svg>
                         </button>
-                        <div class="hidden md:flex space-x-8">
-                            <a href="#" class="nav-link font-medium">Accesorios</a>
-                            <a href="{% url 'catalog:category' 'mujer' %}" class="nav-link font-medium">Mujer</a>
-                            <a href="{% url 'catalog:category' 'hombre' %}" class="nav-link font-medium">Hombre</a>
+
+                        <a href="/" class="flex-shrink-0 flex items-center" aria-label="{{ site_settings.site_name }}">
+                            {% if site_settings.logo %}
+                                <img src="{{ site_settings.logo.url }}"
+                                     alt="{{ site_settings.display_logo_alt }}"
+                                     class="h-12 md:h-16 w-auto max-w-[150px] sm:max-w-[190px] object-contain">
+                            {% else %}
+                                <img src="{% static 'img/logo.png' %}"
+                                     alt="{{ site_settings.display_logo_alt }}"
+                                     class="h-12 md:h-16 w-auto max-w-[150px] sm:max-w-[190px] object-contain">
+                            {% endif %}
+                        </a>
+
+                        <div class="hidden md:flex items-center gap-6 lg:gap-8 min-w-0">
+                            {% for item in header_menu %}
+                            <a href="{{ item.target_url }}"
+                               class="nav-link font-medium whitespace-nowrap"
+                               {% if item.new_tab %}target="_blank" rel="noopener"{% endif %}>
+                                {{ item.label }}
+                            </a>
+                            {% empty %}
+                            <a href="{% url 'catalog:category' 'lenceria-premium' %}" class="nav-link font-medium whitespace-nowrap">Lencería</a>
+                            <a href="{% url 'catalog:category' 'mujer' %}" class="nav-link font-medium whitespace-nowrap">Mujer</a>
+                            <a href="{% url 'catalog:category' 'hombre' %}" class="nav-link font-medium whitespace-nowrap">Hombre</a>
+                            {% endfor %}
                         </div>
                     </div>
 
-                    <!-- Center: Logo -->
-                    <div class="flex-shrink-0 flex items-center justify-center">
-                        <a href="/">
-                            <img src="{% static 'img/logo.png' %}" alt="Fashion Glam Stylee" class="h-16 md:h-20 object-contain">
-                        </a>
-                    </div>
-
-                    <!-- Right: Search, Account, Cart -->
-                    <div class="flex items-center space-x-5">
-                        <a href="#" class="text-black hover:text-gray-600 flex items-center space-x-1">
+                    <!-- Derecha: bolsa -->
+                    <div class="flex items-center gap-5 shrink-0">
+                        <a href="{% url 'cart:detail' %}" class="relative text-black hover:text-gray-600 flex items-center gap-1" aria-label="Mi bolsa">
                             <span class="hidden md:inline nav-link">Bolsa</span>
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
                             </svg>
+                            {% if cart_count %}
+                            <span class="absolute -top-2 -right-3 bg-black text-white text-[10px] leading-none h-4 min-w-4 px-1 flex items-center justify-center rounded-full">{{ cart_count }}</span>
+                            {% endif %}
                         </a>
                     </div>
                 </div>
@@ -108,61 +137,101 @@
         </div>
 
         <!-- Mobile Menu -->
-        <div id="mobile-menu" class="hidden bg-white w-full border-b border-gray-200 shadow-md">
+        <div id="mobile-menu" class="hidden bg-white w-full border-b border-gray-200 shadow-md md:hidden">
             <div class="px-4 pt-2 pb-6 space-y-3 flex flex-col text-center">
-                <a href="#" class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100">Accesorios</a>
+                {% for item in header_menu %}
+                <a href="{{ item.target_url }}"
+                   class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100"
+                   {% if item.new_tab %}target="_blank" rel="noopener"{% endif %}>
+                    {{ item.label }}
+                </a>
+                {% empty %}
+                <a href="{% url 'catalog:category' 'lenceria-premium' %}" class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100">Lencería</a>
                 <a href="{% url 'catalog:category' 'mujer' %}" class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100">Mujer</a>
                 <a href="{% url 'catalog:category' 'hombre' %}" class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100">Hombre</a>
-                <a href="{% url 'tracking:track' %}" class="block uppercase tracking-widest text-sm py-2">Seguimiento de Pedido</a>
+                {% endfor %}
+                <a href="{% url 'cart:detail' %}" class="block uppercase tracking-widest text-sm py-2 border-b border-gray-100">Mi bolsa{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+                <a href="{% url 'tracking:track' %}" class="block uppercase tracking-widest text-sm py-2">Seguimiento de pedido</a>
             </div>
         </div>
     </nav>
 
     <!-- Main Content -->
-    <main class="flex-grow pt-28">
+    <main class="flex-grow {% if site_settings.announcement_active and site_settings.announcement %}pt-28{% else %}pt-20{% endif %}">
+        {% if messages %}
+        <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            {% for message in messages %}
+            <div class="mb-3 border px-4 py-3 text-sm {% if message.tags == 'error' %}border-red-200 bg-red-50 text-red-700{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800{% elif message.tags == 'success' %}border-green-200 bg-green-50 text-green-800{% else %}border-gray-200 bg-gray-50 text-gray-700{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block content %}
         {% endblock %}
     </main>
 
-    <!-- Footer -->
+    <!-- Footer editable -->
     <footer class="bg-black text-white mt-auto py-16">
         <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-12">
             <div>
-                <img src="{% static 'img/logo.png' %}" alt="Fashion Glam Stylee" class="h-16 mb-4 filter invert opacity-90 object-contain">
-                <p class="text-xs text-gray-400 leading-relaxed mb-4">
-                    La mejor selección de marcas internacionales directo a tu puerta.
-                </p>
-                <a href="https://www.instagram.com/fashion_glam_stylee" target="_blank" class="text-xs uppercase tracking-widest hover:text-gray-300">
+                {% if site_settings.logo %}
+                    <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.display_logo_alt }}" class="h-16 mb-4 filter invert opacity-90 object-contain">
+                {% else %}
+                    <img src="{% static 'img/logo.png' %}" alt="{{ site_settings.display_logo_alt }}" class="h-16 mb-4 filter invert opacity-90 object-contain">
+                {% endif %}
+                {% if site_settings.footer_about %}
+                <p class="text-xs text-gray-400 leading-relaxed mb-4">{{ site_settings.footer_about|linebreaksbr }}</p>
+                {% endif %}
+                {% if site_settings.instagram_url %}
+                <a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener" class="text-xs uppercase tracking-widest hover:text-gray-300">
                     Síguenos en Instagram
                 </a>
+                {% endif %}
             </div>
-            
+
             <div>
-                <h4 class="text-sm tracking-widest uppercase mb-6">Cómo Comprar</h4>
+                <h4 class="text-sm tracking-widest uppercase mb-6">Explorar</h4>
                 <ul class="space-y-4 text-xs text-gray-400">
-                    <li><strong class="text-white">Pagos:</strong> Transferencia, Efectivo, Débito o Crédito.</li>
-                    <li><strong class="text-white">Condiciones:</strong> Pago completo previo envío. Sin cambios ni devoluciones.</li>
+                    {% for item in footer_menu %}
+                    <li>
+                        <a href="{{ item.target_url }}" class="hover:text-white transition" {% if item.new_tab %}target="_blank" rel="noopener"{% endif %}>
+                            {{ item.label }}
+                        </a>
+                    </li>
+                    {% empty %}
+                    <li><a href="{% url 'sitecontent:story_list' %}" class="hover:text-white transition">Historias</a></li>
+                    <li><a href="{% url 'review_list' %}" class="hover:text-white transition">Reseñas</a></li>
+                    <li><a href="{% url 'tracking:track' %}" class="hover:text-white transition">Seguimiento de pedido</a></li>
+                    {% endfor %}
                 </ul>
             </div>
 
             <div>
-                <h4 class="text-sm tracking-widest uppercase mb-6">Envíos</h4>
-                <ul class="space-y-4 text-xs text-gray-400">
-                    <li><strong class="text-white">Santiago:</strong> Delivery $3.500 (Excepto comunas rurales). <br><span class="text-white font-medium">¡Primer envío GRATIS!</span></li>
-                    <li><strong class="text-white">Regiones:</strong> Envíos a todo Chile por Starken y Blue Express.</li>
-                </ul>
+                <h4 class="text-sm tracking-widest uppercase mb-6">Cómo comprar</h4>
+                <p class="text-xs text-gray-400 leading-relaxed">{{ site_settings.footer_payment|default:"Pagos con Mercado Pago, transferencia o WhatsApp."|linebreaksbr }}</p>
             </div>
-            
+
             <div>
-                <h4 class="text-sm tracking-widest uppercase mb-6">Soporte</h4>
-                <ul class="space-y-4 text-xs text-gray-400">
-                    <li><a href="{% url 'tracking:track' %}" class="hover:text-white transition">Seguimiento de Pedido</a></li>
-                    <li><a href="#" class="hover:text-white transition">Contacto vía WhatsApp</a></li>
+                <h4 class="text-sm tracking-widest uppercase mb-6">Envíos y soporte</h4>
+                <p class="text-xs text-gray-400 leading-relaxed mb-4">{{ site_settings.footer_shipping|default:"Envíos a todo Chile."|linebreaksbr }}</p>
+                <ul class="space-y-3 text-xs text-gray-400">
+                    <li><a href="{% url 'tracking:track' %}" class="hover:text-white transition">Seguimiento de pedido</a></li>
+                    {% if whatsapp_number %}
+                    <li><a href="https://wa.me/{{ whatsapp_number }}" target="_blank" rel="noopener" class="hover:text-white transition">Contacto vía WhatsApp</a></li>
+                    {% endif %}
+                    {% if site_settings.contact_email %}
+                    <li><a href="mailto:{{ site_settings.contact_email }}" class="hover:text-white transition">{{ site_settings.contact_email }}</a></li>
+                    {% endif %}
                 </ul>
             </div>
         </div>
         <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-8 border-t border-gray-800 text-center text-xs text-gray-500">
-            &copy; 2026 Fashion Glam Stylee.
+            {% if site_settings.footer_copyright %}
+                {{ site_settings.footer_copyright }}
+            {% else %}
+                &copy; {{ current_year }} {{ site_settings.site_name }}.
+            {% endif %}
         </div>
     </footer>
 
@@ -171,9 +240,11 @@
         const btn = document.getElementById('mobile-menu-button');
         const menu = document.getElementById('mobile-menu');
 
-        btn.addEventListener('click', () => {
-            menu.classList.toggle('hidden');
-        });
+        if (btn && menu) {
+            btn.addEventListener('click', () => {
+                menu.classList.toggle('hidden');
+            });
+        }
     </script>
 </body>
 </html>

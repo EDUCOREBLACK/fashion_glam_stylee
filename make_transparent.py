@@ -1,5 +1,6 @@
 from PIL import Image
 
+
 def make_transparent(image_path):
     try:
         img = Image.open(image_path)
@@ -20,5 +21,6 @@ def make_transparent(image_path):
     except Exception as e:
         print(f"Error: {e}")
 
-if __name__ == '__main__':
-    make_transparent('static/img/logo.png')
+
+if __name__ == "__main__":
+    make_transparent("static/img/logo.png")
