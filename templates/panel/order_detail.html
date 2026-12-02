@@ -1,0 +1,165 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Pedido {{ order.tracking_code }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl">Pedido</h1>
+        <p class="font-mono text-sm text-gray-500 mt-1">{{ order.tracking_code }}</p>
+    </div>
+    <a href="{% url 'panel:order_list' %}"
+       class="text-sm underline text-gray-500 hover:text-black">Volver al listado</a>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white border border-gray-200">
+            <div class="border-b border-gray-200 px-5 py-3">
+                <h2 class="text-sm uppercase tracking-widest">Productos</h2>
+            </div>
+            <table class="w-full text-sm">
+                <thead class="text-xs uppercase tracking-wider text-gray-500">
+                    <tr class="border-b border-gray-100">
+                        <th class="text-left px-5 py-2">Producto</th>
+                        <th class="text-right px-5 py-2">Precio</th>
+                        <th class="text-right px-5 py-2">Cant.</th>
+                        <th class="text-right px-5 py-2">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td class="px-5 py-3">
+                            {% if item.product %}
+                            <a href="{% url 'catalog:product_detail' item.product.slug %}" target="_blank" class="underline hover:text-black">
+                                {{ item.product.name }}
+                            </a>
+                            {% else %}
+                            (producto eliminado)
+                            {% endif %}
+                            {% if item.variant_label %}
+                            <p class="text-xs text-gray-400">Talla {{ item.variant_label }}</p>
+                            {% endif %}
+                            {% if item.variant_sku %}
+                            <p class="text-xs font-mono text-gray-400">{{ item.variant_sku }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3 text-right text-gray-500">${{ item.price|floatformat:0 }}</td>
+                        <td class="px-5 py-3 text-right">{{ item.quantity }}</td>
+                        <td class="px-5 py-3 text-right font-medium">${{ item.subtotal|floatformat:0 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="border-t border-gray-100">
+                        <td colspan="3" class="px-5 py-2 text-xs uppercase tracking-widest text-gray-500">Subtotal</td>
+                        <td class="px-5 py-2 text-right">${{ order.items_total|floatformat:0 }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="px-5 py-2 text-xs uppercase tracking-widest text-gray-500">Envío</td>
+                        <td class="px-5 py-2 text-right">${{ order.shipping_cost|floatformat:0 }}</td>
+                    </tr>
+                    <tr class="border-t border-gray-200">
+                        <td colspan="3" class="px-5 py-3 text-xs uppercase tracking-widest text-gray-500">Total</td>
+                        <td class="px-5 py-3 text-right font-medium">${{ order.total|floatformat:0 }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="bg-white border border-gray-200 p-5">
+            <h2 class="text-sm uppercase tracking-widest mb-4">Cliente</h2>
+            <dl class="grid sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Nombre</dt>
+                    <dd>{{ order.customer_name }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Email</dt>
+                    <dd><a class="underline hover:text-black" href="mailto:{{ order.customer_email }}">{{ order.customer_email }}</a></dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Teléfono</dt>
+                    <dd>{{ order.customer_phone|default:"—" }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Creado</dt>
+                    <dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd>
+                </div>
+            </dl>
+        </div>
+        <div class="bg-white border border-gray-200 p-5">
+            <h2 class="text-sm uppercase tracking-widest mb-4">Entrega</h2>
+            <dl class="grid sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Método</dt>
+                    <dd>{{ order.get_shipping_method_display }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Costo</dt>
+                    <dd>${{ order.shipping_cost|floatformat:0 }}</dd>
+                </div>
+                {% if order.shipping_address %}
+                <div class="sm:col-span-2">
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Dirección</dt>
+                    <dd>{{ order.shipping_address }}, {{ order.shipping_city }}, {{ order.shipping_region }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <div class="bg-white border border-gray-200 p-5">
+            <h2 class="text-sm uppercase tracking-widest mb-4">Pago y canal</h2>
+            <dl class="grid sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Método</dt>
+                    <dd>{{ order.get_payment_method_display }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Estado</dt>
+                    <dd>{{ order.get_payment_status_display }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Canal</dt>
+                    <dd>{{ order.get_channel_display }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs uppercase tracking-wider text-gray-400 mb-1">Referencia</dt>
+                    <dd class="font-mono text-xs">{{ order.payment_reference|default:"—" }}</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+        <div class="bg-white border border-gray-200 p-5">
+            <h2 class="text-sm uppercase tracking-widest mb-4">Estado del pedido</h2>
+            <form method="post">{% csrf_token %}
+                {% for field in form %}
+                <div class="mb-4">
+                    <label class="block text-xs uppercase tracking-wider text-gray-500 mb-1">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit"
+                        class="w-full bg-black text-white py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+                    Actualizar estado
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white border border-gray-200 p-5 text-sm">
+            <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-3">Ficha rápida</h2>
+            <ul class="space-y-2">
+                <li class="flex justify-between"><span class="text-gray-500">ID</span><span class="font-mono text-xs">{{ order.pk }}</span></li>
+                <li class="flex justify-between"><span class="text-gray-500">Última actualización</span><span>{{ order.updated_at|date:"d/m/Y H:i" }}</span></li>
+                <li class="flex justify-between"><span class="text-gray-500">Seguimiento</span>
+                    <a class="underline hover:text-black" href="{% url 'tracking:track' %}?code={{ order.tracking_code }}">Consultar</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

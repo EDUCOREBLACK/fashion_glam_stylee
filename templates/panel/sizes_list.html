@@ -1,0 +1,55 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Tallas{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl">Tallas <span class="text-gray-400 text-lg">({{ sizes|length }})</span></h1>
+        <p class="text-sm text-gray-500 mt-1">
+            Las tallas son la base del inventario: cada producto tiene una variante por talla con su propio stock.
+        </p>
+    </div>
+    <a href="{% url 'panel:size_create' %}"
+       class="bg-black text-white px-4 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition whitespace-nowrap">
+        + Nueva talla
+    </a>
+</div>
+
+<div class="bg-white border border-gray-200 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="text-xs uppercase tracking-wider text-gray-500">
+            <tr class="border-b border-gray-200">
+                <th class="text-left px-5 py-3">Orden</th>
+                <th class="text-left px-5 py-3">Código</th>
+                <th class="text-left px-5 py-3">Etiqueta</th>
+                <th class="text-right px-5 py-3">Variantes</th>
+                <th class="text-right px-5 py-3">Acciones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for size in sizes %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-5 py-3 text-gray-400">{{ size.position }}</td>
+                <td class="px-5 py-3 font-mono text-xs">{{ size.code }}</td>
+                <td class="px-5 py-3 font-medium">{{ size.label }}</td>
+                <td class="px-5 py-3 text-right">{{ size.total_variants }}</td>
+                <td class="px-5 py-3 text-right whitespace-nowrap">
+                    <a href="{% url 'panel:size_update' size.pk %}"
+                       class="text-xs underline hover:text-black transition">Editar</a>
+                    <span class="text-gray-300 mx-1">|</span>
+                    <a href="{% url 'panel:size_delete' size.pk %}"
+                       class="text-xs text-red-600 underline hover:text-red-800 transition">Eliminar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="px-5 py-10 text-center text-gray-500 text-sm">
+                    No hay tallas cargadas.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Categorías{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <h1 class="text-2xl">Categorías <span class="text-gray-400 text-lg">({{ page.paginator.count }})</span></h1>
+    <a href="{% url 'panel:category_create' %}"
+       class="bg-black text-white px-4 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition whitespace-nowrap self-start sm:self-auto">
+        + Nueva categoría
+    </a>
+</div>
+
+<div class="bg-white border border-gray-200 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="text-xs uppercase tracking-wider text-gray-500">
+            <tr class="border-b border-gray-200">
+                <th class="text-left px-5 py-3">Nombre</th>
+                <th class="text-left px-5 py-3">Slug</th>
+                <th class="text-right px-5 py-3">Productos</th>
+                <th class="text-right px-5 py-3">Acciones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for category in page %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-5 py-3 font-medium">{{ category.name }}</td>
+                <td class="px-5 py-3 text-gray-500">{{ category.slug }}</td>
+                <td class="px-5 py-3 text-right">{{ category.total_products }}</td>
+                <td class="px-5 py-3 text-right whitespace-nowrap">
+                    <a href="{% url 'panel:category_update' category.pk %}"
+                       class="text-xs underline hover:text-black transition">Editar</a>
+                    <span class="text-gray-300 mx-1">|</span>
+                    <a href="{% url 'panel:category_delete' category.pk %}"
+                       class="text-xs text-red-600 underline hover:text-red-800 transition">Eliminar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="px-5 py-10 text-center text-gray-500 text-sm">
+                    No hay categorías todavía.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include "panel/_pagination.html" %}
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "panel/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl">{{ title }}</h1>
+        <a href="{% url 'panel:product_list' %}" class="text-sm underline text-gray-500 hover:text-black">Volver al listado</a>
+    </div>
+
+    {% if product and product.image %}
+    <div class="mb-6 bg-white border border-gray-200 p-4 flex items-center space-x-4">
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="h-24 w-24 object-cover border border-gray-200">
+        <div class="text-sm text-gray-500">
+            <p class="text-xs uppercase tracking-widest mb-1">Imagen actual</p>
+            {% if product.image.width %}{{ product.image.width }} × {{ product.image.height }} px{% endif %}
+            <p class="text-xs text-gray-400 mt-1">Para reemplazarla, selecciona un archivo nuevo.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if product %}
+    <div class="mb-6 bg-white border border-gray-200 p-5">
+        <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Inventario por talla</h2>
+        {% if product.variants.all %}
+        <table class="w-full text-sm">
+            <thead class="text-xs uppercase tracking-wider text-gray-400">
+                <tr class="border-b border-gray-100">
+                    <th class="text-left py-2">Talla</th>
+                    <th class="text-left py-2">Color</th>
+                    <th class="text-left py-2">SKU</th>
+                    <th class="text-right py-2">Stock</th>
+                    <th class="text-center py-2">Activa</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% for variant in product.variants.all %}
+                <tr>
+                    <td class="py-2">{{ variant.size.label }}</td>
+                    <td class="py-2 text-gray-500">{{ variant.color|default:"—" }}</td>
+                    <td class="py-2 font-mono text-xs text-gray-500">{{ variant.sku|default:"—" }}</td>
+                    <td class="py-2 text-right {% if variant.stock <= 5 %}text-red-600 font-medium{% endif %}">{{ variant.stock }}</td>
+                    <td class="py-2 text-center">{% if variant.is_active %}Sí{% else %}No{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-sm text-gray-500">
+            Sin variantes todavía. Marca una talla y carga stock para crearlas.
+        </p>
+        {% endif %}
+        <p class="text-xs text-gray-400 mt-4">
+            Para repartir unidades por talla usa el campo <strong>Stock por talla</strong> con el formato <code>S=10, M=15</code>.
+        </p>
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="bg-white border border-gray-200 p-6">
+        {% csrf_token %}
+
+        <div class="mb-6">
+            <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Datos del producto</h2>
+            {% for field in form %}
+                {% if field.name in "category,name,slug,sku,brand,description,price,image,gender,is_active" %}
+                <div class="mb-5{% if field.field.widget.input_type == 'checkbox' %} flex items-center space-x-2{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        {{ field }}
+                        <label for="{{ field.id_for_label }}" class="text-sm">{{ field.label }}</label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wider text-gray-500 mb-1">{{ field.label }}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<p class="text-xs text-gray-400 mt-1">{{ field.help_text|safe }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="mb-6 pt-5 border-t border-gray-100">
+            <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Tallas y stock</h2>
+            {% for field in form %}
+                {% if field.name in "sizes,size_attribute,variant_stocks,stock,variant_sizes" %}
+                <div class="mb-5">
+                    <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wider text-gray-500 mb-1">{{ field.label }}</label>
+                    {% if field.name == "sizes" or field.name == "variant_sizes" %}
+                    <div class="text-sm space-y-2">{{ field }}</div>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<p class="text-xs text-gray-400 mt-1">{{ field.help_text|safe }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+            <p class="text-xs text-gray-400">
+                ¿Falta una talla? <a href="{% url 'panel:size_list' %}" class="underline hover:text-black">Administrar tallas</a>.
+            </p>
+        </div>
+
+        <div class="mb-6 pt-5 border-t border-gray-100">
+            <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Atributos y despacho</h2>
+            {% for field in form %}
+                {% if field.name in "color,material,weight_grams,length_cm,width_cm,height_cm" %}
+                <div class="mb-5">
+                    <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wider text-gray-500 mb-1">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<p class="text-xs text-gray-400 mt-1">{{ field.help_text|safe }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+            <p class="text-xs text-gray-400">
+                El peso y las medidas son del paquete de una unidad: son los que pide Mercado Envíos y el courier.
+            </p>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="bg-red-50 border border-red-200 text-red-700 p-3 text-sm mb-5">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="flex items-center justify-end space-x-3 mt-6 pt-5 border-t border-gray-100">
+            <a href="{% url 'panel:product_list' %}" class="text-sm text-gray-500 hover:text-black transition">Cancelar</a>
+            <button type="submit"
+                    class="bg-black text-white px-6 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+                Guardar
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

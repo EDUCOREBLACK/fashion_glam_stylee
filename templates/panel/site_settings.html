@@ -1,0 +1,75 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Contenido del sitio{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl">Contenido del sitio</h1>
+        <p class="text-sm text-gray-500 mt-1">
+            Cambia el logo, la portada, los textos y el pie de página sin tocar código.
+        </p>
+    </div>
+    <a href="{% url 'home' %}" target="_blank"
+       class="text-xs uppercase tracking-widest underline underline-offset-4 hover:no-underline self-start sm:self-auto">
+        Ver tienda
+    </a>
+</div>
+
+{% if site.logo %}
+<div class="bg-white border border-gray-200 p-4 mb-6 flex items-center gap-4">
+    <span class="text-xs uppercase tracking-widest text-gray-500">Logo actual</span>
+    <img src="{{ site.logo.url }}" alt="{{ site.display_logo_alt }}" class="h-12 w-auto object-contain border border-gray-100 p-1">
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="bg-red-50 border border-red-200 text-red-700 p-3 text-sm mb-6">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% for section in sections %}
+    <section class="bg-white border border-gray-200 mb-6">
+        <header class="border-b border-gray-200 px-6 py-4">
+            <h2 class="text-sm uppercase tracking-widest">{{ section.title }}</h2>
+            <p class="text-xs text-gray-500 mt-1">{{ section.description }}</p>
+        </header>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-6">
+            {% for field in section.fields %}
+            <div class="mb-5 {% if field.field.widget.input_type == 'text' or field.field.widget.input_type == 'email' or field.field.widget.input_type == 'url' or field.field.widget.input_type == 'number' %}md:col-span-1{% else %}md:col-span-2{% endif %}">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                <label class="flex items-center gap-2 cursor-pointer">
+                    {{ field }}
+                    <span class="text-sm">{{ field.label }}</span>
+                </label>
+                {% else %}
+                <label for="{{ field.id_for_label }}" class="block text-xs uppercase tracking-wider text-gray-500 mb-1">
+                    {{ field.label }}
+                </label>
+                {{ field }}
+                {% endif %}
+                {% if field.help_text %}
+                <p class="text-xs text-gray-400 mt-1">{{ field.help_text|safe }}</p>
+                {% endif %}
+                {% for error in field.errors %}
+                <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    <div class="flex items-center justify-end gap-3 pb-10">
+        <a href="{% url 'panel:dashboard' %}" class="text-sm text-gray-500 hover:text-black transition">Cancelar</a>
+        <button type="submit"
+                class="bg-black text-white px-6 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+            Guardar cambios
+        </button>
+    </div>
+</form>
+{% endblock %}

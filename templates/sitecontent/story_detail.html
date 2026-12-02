@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ story.title }} | {{ site_settings.site_name }}{% endblock %}
+{% block og_title %}{{ story.title }}{% endblock %}
+
+{% block content %}
+<article class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+    <a href="{% url 'sitecontent:story_list' %}" class="text-xs uppercase tracking-widest text-gray-500 underline underline-offset-4 hover:text-black">
+        ← Volver a historias
+    </a>
+
+    <header class="mt-8 mb-10 text-center">
+        <p class="text-[11px] uppercase tracking-[0.2em] text-gray-400 mb-3">
+            {{ story.published_at|date:"d/m/Y" }}{% if story.author %} · {{ story.author }}{% endif %}
+        </p>
+        <h1 class="hero-title text-4xl md:text-5xl leading-tight mb-6">{{ story.title }}</h1>
+        {% if story.excerpt %}
+        <p class="text-lg text-gray-500 leading-relaxed max-w-2xl mx-auto">{{ story.excerpt }}</p>
+        {% endif %}
+    </header>
+
+    {% if story.cover_image %}
+    <div class="aspect-[16/9] bg-gray-100 overflow-hidden mb-12">
+        <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="w-full h-full object-cover">
+    </div>
+    {% endif %}
+
+    <div class="prose prose-neutral max-w-none text-gray-700 leading-loose text-base">
+        {{ story.body|linebreaks }}
+    </div>
+
+    <div class="mt-14 pt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <a href="{% url 'sitecontent:story_list' %}" class="text-xs uppercase tracking-widest underline underline-offset-4 hover:no-underline">
+            Ver más historias
+        </a>
+        {% if whatsapp_number %}
+        <a href="https://wa.me/{{ whatsapp_number }}?text=Hola%2C%20le%C3%AD%20la%20historia%20{{ story.title|urlencode }}"
+           target="_blank" rel="noopener"
+           class="text-xs uppercase tracking-widest border border-black px-6 py-3 hover:bg-black hover:text-white transition">
+            Consultar por WhatsApp
+        </a>
+        {% endif %}
+    </div>
+</article>
+
+{% if related_stories %}
+<section class="bg-[#f4f4f0] py-20">
+    <div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="hero-title text-2xl mb-10 text-center">Sigue leyendo</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {% for related in related_stories %}
+            <a href="{{ related.get_absolute_url }}" class="group block bg-white border border-gray-200 overflow-hidden">
+                <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
+                    {% if related.cover_image %}
+                        <img src="{{ related.cover_image.url }}" alt="{{ related.title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                            <span class="hero-title text-4xl text-gray-400">{{ related.title|first }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="p-6">
+                    <p class="text-[11px] uppercase tracking-widest text-gray-400 mb-2">{{ related.published_at|date:"d/m/Y" }}</p>
+                    <h3 class="hero-title text-xl group-hover:underline">{{ related.title }}</h3>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Historias | {{ site_settings.site_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8 py-20 min-h-[70vh]">
+    <div class="text-center mb-16">
+        <h1 class="hero-title text-4xl mb-2">Historias</h1>
+        <p class="text-gray-500 text-sm tracking-widest uppercase">Ideas, cuidados y novedades</p>
+        <div class="w-12 h-px bg-black mx-auto mt-6"></div>
+    </div>
+
+    {% if page.object_list %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {% for story in page %}
+        <a href="{{ story.get_absolute_url }}" class="group block bg-white border border-gray-200 overflow-hidden">
+            <div class="aspect-[4/3] bg-gray-100 overflow-hidden">
+                {% if story.cover_image %}
+                    <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-700">
+                {% else %}
+                    <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200">
+                        <span class="hero-title text-4xl text-gray-400">{{ story.title|first }}</span>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="p-6">
+                <p class="text-[11px] uppercase tracking-widest text-gray-400 mb-2">{{ story.published_at|date:"d/m/Y" }} · {{ story.author }}</p>
+                <h2 class="hero-title text-xl mb-2 group-hover:underline">{{ story.title }}</h2>
+                {% if story.excerpt %}
+                <p class="text-sm text-gray-500 leading-relaxed">{{ story.excerpt }}</p>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if page.has_other_pages %}
+    <nav class="flex items-center justify-center gap-2 mt-14 text-sm" aria-label="Paginación de historias">
+        {% if page.has_previous %}
+        <a href="?page={{ page.previous_page_number }}" class="border border-gray-300 px-4 py-2 hover:border-black transition">Anterior</a>
+        {% endif %}
+        <span class="px-4 py-2 text-gray-500">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}" class="border border-gray-300 px-4 py-2 hover:border-black transition">Siguiente</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-20 text-gray-500">
+        <p>Todavía no hay historias publicadas.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

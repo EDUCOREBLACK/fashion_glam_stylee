@@ -1,0 +1,21 @@
+{% if page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between mt-6 text-sm">
+    {% if page.has_previous %}
+    <a href="?page={{ page.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}"
+       class="border border-gray-300 px-4 py-2 hover:border-black transition">Anterior</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+
+    <span class="text-xs text-gray-500">
+        Página {{ page.number }} de {{ page.paginator.num_pages }}
+    </span>
+
+    {% if page.has_next %}
+    <a href="?page={{ page.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if status %}&status={{ status }}{% endif %}"
+       class="border border-gray-300 px-4 py-2 hover:border-black transition">Siguiente</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+</nav>
+{% endif %}

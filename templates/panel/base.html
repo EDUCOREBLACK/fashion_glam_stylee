@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Panel{% endblock %} | {{ site_settings.site_name|default:"Fashion Glam Stylee" }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Jost', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <header class="bg-black text-white">
+        <div class="max-w-screen-xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-6 min-w-0 flex-1">
+                <a href="{% url 'panel:dashboard' %}" class="uppercase tracking-widest text-sm font-medium shrink-0">
+                    Panel de mantenimiento
+                </a>
+                <nav class="hidden md:flex items-center gap-4 text-[11px] uppercase tracking-widest text-gray-400 overflow-x-auto min-w-0 py-1">
+                    <a href="{% url 'panel:dashboard' %}" class="hover:text-white transition whitespace-nowrap">Inicio</a>
+                    <a href="{% url 'panel:product_list' %}" class="hover:text-white transition whitespace-nowrap">Productos</a>
+                    <a href="{% url 'panel:category_list' %}" class="hover:text-white transition whitespace-nowrap">Categorías</a>
+                    <a href="{% url 'panel:size_list' %}" class="hover:text-white transition whitespace-nowrap">Tallas</a>
+                    <a href="{% url 'panel:order_list' %}" class="hover:text-white transition whitespace-nowrap">Pedidos</a>
+                    <span class="text-gray-700">|</span>
+                    <a href="{% url 'panel:site_settings' %}" class="hover:text-white transition whitespace-nowrap">Contenido</a>
+                    <a href="{% url 'panel:menu_list' %}" class="hover:text-white transition whitespace-nowrap">Menú</a>
+                    <a href="{% url 'panel:story_list' %}" class="hover:text-white transition whitespace-nowrap">Historias</a>
+                    <a href="{% url 'panel:review_list' %}" class="hover:text-white transition whitespace-nowrap">Reseñas</a>
+                    <span class="text-gray-700">|</span>
+                    <a href="{% url 'home' %}" class="hover:text-white transition whitespace-nowrap">Ver tienda</a>
+                </nav>
+            </div>
+            <div class="flex items-center space-x-4 text-xs shrink-0">
+                <span class="text-gray-400 hidden sm:inline">{{ request.user.username }}</span>
+                <form method="post" action="{% url 'panel:logout' %}">{% csrf_token %}
+                    <button class="uppercase tracking-widest hover:text-gray-300 transition">Salir</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-screen-xl mx-auto px-4 py-8">
+        {% if messages %}
+        <div class="space-y-2 mb-6">
+            {% for message in messages %}
+            <div class="p-3 text-sm border {% if message.tags == 'error' %}bg-red-50 text-red-700 border-red-200{% else %}bg-green-50 text-green-700 border-green-200{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

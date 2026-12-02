@@ -1,0 +1,30 @@
+{% extends "panel/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+    <h1 class="text-2xl mb-4">{{ title }}</h1>
+
+    <div class="bg-red-50 border border-red-200 p-5 mb-6">
+        <p class="text-sm text-red-800">
+            Vas a eliminar <strong>{{ object }}</strong>.
+        </p>
+        <p class="text-sm text-red-700 mt-2">{{ warning }}</p>
+        <p class="text-xs text-red-600 mt-2">Esta acción no se puede deshacer.</p>
+    </div>
+
+    <div class="flex items-center space-x-3">
+        <form method="post">{% csrf_token %}
+            <button type="submit"
+                    class="bg-red-700 text-white px-6 py-2 text-sm uppercase tracking-widest hover:bg-red-800 transition">
+                Sí, eliminar
+            </button>
+        </form>
+        <a href="javascript:history.back()"
+           class="border border-gray-300 px-6 py-2 text-sm uppercase tracking-widest hover:border-black transition">
+            Cancelar
+        </a>
+    </div>
+</div>
+{% endblock %}

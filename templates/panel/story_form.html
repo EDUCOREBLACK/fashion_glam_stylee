@@ -1,0 +1,36 @@
+{% extends "panel/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl">{{ title }}</h1>
+        <a href="{% url 'panel:story_list' %}" class="text-sm underline text-gray-500 hover:text-black">Volver al listado</a>
+    </div>
+
+    {% if story.cover_image %}
+    <div class="bg-white border border-gray-200 p-4 mb-5 flex items-center gap-4">
+        <span class="text-xs uppercase tracking-widest text-gray-500">Portada actual</span>
+        <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="h-20 w-32 object-cover">
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="bg-white border border-gray-200 p-6">
+        {% csrf_token %}
+        {% include "panel/_fields.html" %}
+        <div class="flex items-center justify-end space-x-3 mt-6 pt-5 border-t border-gray-100">
+            <a href="{% url 'panel:story_list' %}" class="text-sm text-gray-500 hover:text-black transition">Cancelar</a>
+            <button type="submit"
+                    class="bg-black text-white px-6 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition">
+                Guardar historia
+            </button>
+        </div>
+    </form>
+
+    <p class="text-xs text-gray-400 mt-4">
+        La historia aparece en la portada y en <span class="font-mono">/historias/</span> cuando está publicada.
+        Si dejas la dirección vacía se genera sola desde el título.
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Pedidos{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <h1 class="text-2xl">Pedidos <span class="text-gray-400 text-lg">({{ page.paginator.count }})</span></h1>
+    <div class="flex items-center gap-2 text-sm">
+        <a href="{% url 'panel:order_list' %}"
+           class="border px-3 py-2 transition {% if not status %}border-black bg-black text-white{% else %}border-gray-300 hover:border-black{% endif %}">
+            Todos
+        </a>
+        {% for value, label in status_choices %}
+        <a href="{% url 'panel:order_list' %}?status={{ value }}"
+           class="border px-3 py-2 transition whitespace-nowrap {% if status == value %}border-black bg-black text-white{% else %}border-gray-300 hover:border-black{% endif %}">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="bg-white border border-gray-200 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="text-xs uppercase tracking-wider text-gray-500">
+            <tr class="border-b border-gray-200">
+                <th class="text-left px-5 py-3">Cliente</th>
+                <th class="text-left px-5 py-3">Código de seguimiento</th>
+                <th class="text-left px-5 py-3">Estado</th>
+                <th class="text-right px-5 py-3">Total</th>
+                <th class="text-right px-5 py-3">Fecha</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for order in page %}
+            <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="location.href='{% url 'panel:order_detail' order.pk %}'">
+                <td class="px-5 py-3">
+                    <p class="font-medium">{{ order.customer_name }}</p>
+                    <p class="text-xs text-gray-400">{{ order.customer_email }}</p>
+                </td>
+                <td class="px-5 py-3 font-mono text-xs">{{ order.tracking_code }}</td>
+                <td class="px-5 py-3">
+                    <span class="text-xs border px-2 py-1
+                        {% if order.status == 'DELIVERED' %}bg-green-50 text-green-700 border-green-200
+                        {% elif order.status == 'SHIPPED' %}bg-blue-50 text-blue-700 border-blue-200
+                        {% else %}bg-amber-50 text-amber-700 border-amber-200{% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </td>
+                <td class="px-5 py-3 text-right">${{ order.total|floatformat:0 }}</td>
+                <td class="px-5 py-3 text-right text-gray-500 text-xs">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="px-5 py-10 text-center text-gray-500 text-sm">
+                    No hay pedidos{% if status %} con este estado{% endif %}.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include "panel/_pagination.html" %}
+{% endblock %}

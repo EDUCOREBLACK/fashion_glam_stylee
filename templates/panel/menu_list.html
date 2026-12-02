@@ -1,0 +1,61 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Menú{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl">Menús <span class="text-gray-400 text-lg">({{ items|length }})</span></h1>
+        <p class="text-sm text-gray-500 mt-1">Enlaces del menú superior y del pie de página.</p>
+    </div>
+    <a href="{% url 'panel:menu_create' %}"
+       class="bg-black text-white px-4 py-2 text-sm uppercase tracking-widest hover:bg-gray-800 transition whitespace-nowrap self-start sm:self-auto">
+        + Nuevo enlace
+    </a>
+</div>
+
+<div class="bg-white border border-gray-200 overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="text-xs uppercase tracking-wider text-gray-500">
+            <tr class="border-b border-gray-200">
+                <th class="text-left px-5 py-3">Texto</th>
+                <th class="text-left px-5 py-3">Destino</th>
+                <th class="text-left px-5 py-3">Ubicación</th>
+                <th class="text-right px-5 py-3">Orden</th>
+                <th class="text-center px-5 py-3">Visible</th>
+                <th class="text-right px-5 py-3">Acciones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            {% for item in items %}
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-5 py-3 font-medium">{{ item.label }}</td>
+                <td class="px-5 py-3 text-gray-500 max-w-xs truncate">{{ item.target_url }}</td>
+                <td class="px-5 py-3 text-gray-500">{{ item.get_location_display }}</td>
+                <td class="px-5 py-3 text-right">{{ item.position }}</td>
+                <td class="px-5 py-3 text-center">
+                    {% if item.is_active %}
+                    <span class="text-xs bg-green-50 text-green-700 border border-green-200 px-2 py-1">Sí</span>
+                    {% else %}
+                    <span class="text-xs bg-gray-100 text-gray-500 border border-gray-200 px-2 py-1">No</span>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3 text-right whitespace-nowrap">
+                    <a href="{% url 'panel:menu_update' item.pk %}"
+                       class="text-xs underline hover:text-black transition">Editar</a>
+                    <span class="text-gray-300 mx-1">|</span>
+                    <a href="{% url 'panel:menu_delete' item.pk %}"
+                       class="text-xs text-red-600 underline hover:text-red-800 transition">Eliminar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-gray-500 text-sm">
+                    No hay enlaces todavía. La tienda usará el menú por defecto.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
